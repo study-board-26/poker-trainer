@@ -54,6 +54,19 @@ html{background:var(--bg)}
 body{overscroll-behavior-y:none}
 header{padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
 main{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+/* ひとこと正答。卓のすぐ下・ボタンの上に出すので、スクロールせずに読める。
+   くわしい内訳は下の「ふりかえり」のまま。 */
+#gAnswer{margin-top:12px}
+.ansrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  background:var(--panel2); border:1px solid var(--line);
+  border-left:4px solid var(--accent); border-radius:10px; padding:10px 12px}
+.ansrow.bad{border-left-color:var(--bad)}
+.ansrow .at{font-size:14px}
+.ansrow .x{color:#ff9a9a; text-decoration:line-through}
+.ansrow .o{color:#7ee787}
+.ansmore{margin-left:auto; flex:0 0 auto; white-space:nowrap;
+  background:transparent; border:1px solid var(--line); color:var(--dim);
+  border-radius:8px; padding:4px 10px; cursor:pointer; font-family:inherit; font-size:12px}
 /* 「ホーム画面に追加できます」の案内。追加済みの人には出さない。 */
 #a2hs{position:fixed; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom));
   max-width:520px; margin:0 auto; z-index:60; display:none;
@@ -696,6 +709,7 @@ details.howto .ex{background:#0d1218;border-radius:6px;padding:7px 10px;margin:6
 
   <div class="panel">
     <div id="felt"></div>
+    <div id="gAnswer" style="display:none"></div>
     <div id="gActions" class="row" style="justify-content:center;margin-top:12px;min-height:44px"></div>
     <div id="gHist" class="small" style="margin-top:10px"></div>
   </div>
@@ -2115,6 +2129,7 @@ function beginHand(){
   // 自分が違う手を選んだ時点で記録を捨て、そこから先はその場で判断させる。
   if(bestScript){ G.script=bestScript; G.sp=0; G.scriptOk=true; }
   $('#gReviewPanel').style.display='none';
+  $('#gAnswer').style.display='none'; $('#gAnswer').innerHTML='';
   $('#gHist').innerHTML='';
   render();
   laterStep(300);
@@ -3432,8 +3447,55 @@ function keyPointBlock(rows){
        '下に場面ごとの詳しい内訳があります。</div></div>';
   return h;
 }
+/* 画面の見える位置に出す「ひとこと正答」。
+   ふりかえりの表は卓の下にあるので、スマホではスクロールしないと読めない。
+   いちばん知りたいのは「正解だったのか、違ったなら何が正解か」の1行なので、
+   それだけを**押したボタンのすぐ上**に出す。くわしい内訳は下のまま。
+   複数回判断したハンドでは、**いちばん採点の悪かった場面**を出す。そこが分かれ目なので。 */
+function answerStrip(rows){
+  const el=$('#gAnswer'); if(!el) return;
+  if(!rows || !rows.length){ el.style.display='none'; el.innerHTML=''; return; }
+  let worst=null;
+  rows.forEach(d=>{ if(d.advisory) return;        // 100bbの表が当てにならない場面は選ばない
+    if(!worst || GRADE_RANK[d.grade]>GRADE_RANK[worst.grade]) worst=d; });
+  if(!worst) worst=rows[rows.length-1];
+  const g=GRADE[worst.grade], you=worst.list[worst.pick], b=bestActOf(worst);
+  const bad=GRADE_RANK[worst.grade]>=2;
+  const body = (!b || b===you)
+    ? '<b class="o">'+you.label+'</b> が正解です'
+    : '<span class="x">'+you.label+'</span> ではなく <b class="o">'+b.label+'</b>'+
+      '<span class="muted small">（'+Math.round((b.f||0)*100)+'%）</span>';
+  el.innerHTML='<div class="ansrow'+(bad?' bad':'')+'">'+
+    '<span class="grade '+g[1]+'">'+g[0]+'</span>'+
+    '<span class="at">'+STREET[worst.street]+'　'+body+'</span>'+
+    '<button type="button" class="ansmore" id="gAnsMore">くわしく ↓</button></div>';
+  el.style.display='';
+  /* 画面に収まらないときだけ動かす。
+     卓は決着で相手のカードが開くぶん高くなるので、端末によっては
+     ボタンの上に出しただけでは画面からはみ出す。
+     収まっているときは動かさない（読んでいる場所が飛ぶのを避けるため）。
+     見るのは**答えの行とボタンをひとまとまり**にした範囲。
+     ボタンは呼び出し元がこのあと入れるので、いったん時間を譲ってから測る。 */
+  setTimeout(()=>{
+    try{
+      const r=el.getBoundingClientRect();
+      const a=$('#gActions').getBoundingClientRect();
+      const top=r.top, bot=Math.max(r.bottom, a.bottom);
+      if(top<0 || bot>window.innerHeight){
+        const pad=Math.max(8, (window.innerHeight-(bot-top))/2);
+        window.scrollTo({top:Math.max(0, window.scrollY+top-pad), behavior:'smooth'});
+      }
+    }catch(e){}
+  }, 0);
+  const m=$('#gAnsMore');
+  if(m) m.onclick=()=>{
+    const pnl=$('#gReviewPanel');
+    if(pnl && pnl.style.display!=='none') pnl.scrollIntoView({behavior:'smooth', block:'start'});
+  };
+}
 function showReview(partial){
   const rows = partial ? [G.decisions[G.decisions.length-1]] : G.decisions;
+  answerStrip(rows);                 // スクロールせずに読める位置にも1行で出す
   let h='';
   h += keyPointBlock(rows);
   if(rows.some(d=>!d.chart)) h += HOWTO;
