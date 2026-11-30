@@ -684,7 +684,7 @@ details.howto .ex{background:#0d1218;border-radius:6px;padding:7px 10px;margin:6
       <label class="inline">相手の打ち方 <select id="gStyle"></select></label>
       <label class="inline"><input type="checkbox" id="gReveal"> 相手のカードを常に表示</label>
       <label class="inline"><input type="checkbox" id="gInstant"> 1手ごとに答えを見る</label>
-      <label class="inline"><input type="checkbox" id="gFoldNext" checked> 自分が降りたら次の問題へ</label>
+      <label class="inline"><input type="checkbox" id="gFoldNext" checked> 最初に降りたら相手のプレイを飛ばして答えを見る</label>
       <label class="inline"><input type="checkbox" id="gFull" checked> フロップ以降まで進む問題を多めに出す</label>
       <label class="inline"><input type="checkbox" id="gSizeMode" checked> ベット額を自分で決める（額の練習）</label>
       <button class="btn primary" id="gStart">新しい問題</button>
@@ -1955,7 +1955,7 @@ function loadDeal(deck, hs, n, silent){
   const L=posList(n);
   G.deck=deck; G.dpos=0;
   G.n=n; G.hero=hs; G.seats=[]; G.board=[]; G.street=0; G.pot=0; G.raises=0;
-  G.openerIdx=-1; G.tbIdx=-1; G.openCallers=[]; G.over=false; G.waiting=false; G.autoNext=false;
+  G.openerIdx=-1; G.tbIdx=-1; G.openCallers=[]; G.over=false; G.waiting=false;
   G.decisions=[]; G.winners=[]; G.silent=!!silent;
   /* 席ごとの打ち方はハンドごとに引き直す（loadDeal を通る経路すべてで効くようここに置く）。
      同じ席がずっと同じ打ち方だと、読みの練習ではなく暗記になってしまう。 */
@@ -3084,16 +3084,19 @@ function heroChose(k){
   applyAct(G.seats[G.hero], chosen);
   G.oi=(G.oi+1)%G.n;
   render();
-  /* 自分が降りたら、相手の打ち合いを1手ずつ見せる意味はない。
-     裏で決着までつけて次の問題へ進む。
-     **ただし降り方がよくなかったときは止めて見せる。** そこが学ぶところなので、
-     黙って次へ流してしまうと練習にならない。
-     「1手ごとに答えを見る」を入れているときも、読む時間を取るために止める。 */
+  /* **自分の最初の判断で降りたとき**は、相手の打ち合いを見せずに答えを出す。
+     この場合このハンドで自分が動いたのはこの1回だけなので、
+     相手がそのあとどう打ったかを見ても学ぶところがない。
+     裏で決着までつけて（相手の持ちチップを繰り越しているので飛ばさない）、
+     「どうすればよかったか」をそのまま表示する。
+
+     **途中まで打ってから降りたときは飛ばさない。** そこまでの流れがあるので、
+     相手が最後にどうしたかを見られたほうがよい。 */
   const fn=$('#gFoldNext');
-  if(chosen.kind==='fold' && fn && fn.checked && liveSeats().length>=1){
+  const firstAction = G.decisions.length===1;      // この判断が、このハンドでの自分の1手目
+  if(chosen.kind==='fold' && firstAction && fn && fn.checked){
     playOutSilently();
-    G.autoNext = (g==='best' || g==='ok') && !$('#gInstant').checked;
-    finish();
+    finish();                                      // finish が答え（正答）を出して止まる
     return;
   }
   laterStep(420);
@@ -3162,13 +3165,6 @@ function finish(){
     '　／　あなたの収支 <b style="color:'+(G.heroNet>=0?'#3fb950':'#f85149')+'">'+
     (G.heroNet>=0?'+':'')+fmtbb(G.heroNet)+'</b></div>');
   render();
-  /* 自分が降りて裏で決着させ、かつ降り方も正しかったとき。ここで止めずに次の問題へ。 */
-  if(G.autoNext){
-    G.autoNext=false; G.tries=0;
-    $('#gActions').innerHTML='';
-    setTimeout(beginHand, 500);
-    return;
-  }
   if(G.decisions.length){ showReview(false); }
   $('#gActions').innerHTML='<button class="btn primary gbtn" id="gNext">次の問題</button>';
   $('#gNext').onclick=beginHand;
