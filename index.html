@@ -684,6 +684,7 @@ details.howto .ex{background:#0d1218;border-radius:6px;padding:7px 10px;margin:6
       <label class="inline">相手の打ち方 <select id="gStyle"></select></label>
       <label class="inline"><input type="checkbox" id="gReveal"> 相手のカードを常に表示</label>
       <label class="inline"><input type="checkbox" id="gInstant"> 1手ごとに答えを見る</label>
+      <label class="inline"><input type="checkbox" id="gFoldNext" checked> 自分が降りたら次の問題へ</label>
       <label class="inline"><input type="checkbox" id="gFull" checked> フロップ以降まで進む問題を多めに出す</label>
       <label class="inline"><input type="checkbox" id="gSizeMode" checked> ベット額を自分で決める（額の練習）</label>
       <button class="btn primary" id="gStart">新しい問題</button>
@@ -1954,7 +1955,7 @@ function loadDeal(deck, hs, n, silent){
   const L=posList(n);
   G.deck=deck; G.dpos=0;
   G.n=n; G.hero=hs; G.seats=[]; G.board=[]; G.street=0; G.pot=0; G.raises=0;
-  G.openerIdx=-1; G.tbIdx=-1; G.openCallers=[]; G.over=false; G.waiting=false;
+  G.openerIdx=-1; G.tbIdx=-1; G.openCallers=[]; G.over=false; G.waiting=false; G.autoNext=false;
   G.decisions=[]; G.winners=[]; G.silent=!!silent;
   /* 席ごとの打ち方はハンドごとに引き直す（loadDeal を通る経路すべてで効くようここに置く）。
      同じ席がずっと同じ打ち方だと、読みの練習ではなく暗記になってしまう。 */
@@ -2163,6 +2164,33 @@ function step(){
   }
   finish();
 }
+/* 自分が降りたあと、残りを**画面に出さずに**最後まで進める。
+   自分が降りた時点で自分の収支は決まっている（出した額を失うだけ）ので、
+   相手の打ち合いを1手ずつ見せる意味がない。
+   ただし**飛ばすのではなく、裏で最後まで回す**。相手の持ちチップも繰り越しているので、
+   途中でやめると相手のスタックが合わなくなるためである。
+   中身は step() と同じだが、待ち時間と描画と履歴を挟まない。 */
+function playOutSilently(){
+  const keep=G.silent; G.silent=true;
+  for(let guard=0; guard<800; guard++){
+    if(liveSeats().length<=1) break;
+    if(bettingClosed()){
+      if(G.street>=3) break;
+      nextStreet(); continue;
+    }
+    const idx=G.order[G.oi], s=G.seats[idx];
+    if(!s) break;
+    if(s.folded || s.allin){ G.oi=(G.oi+1)%G.n; continue; }
+    const d=decisionFor(idx);
+    let act=null;
+    if(G.scriptOk && G.script[G.sp] && G.script[G.sp].idx===idx) act=d.list[G.script[G.sp].k];
+    if(act) G.sp++; else { act=botAct(d.list, idx); G.scriptOk=false; }
+    applyAct(s, act);
+    G.oi=(G.oi+1)%G.n;
+  }
+  G.silent=keep;
+}
+
 /* ---- 相手の打ち方（スタイル） ----
    既定では相手はモデルの頻度どおりに混ぜて打つ。つまり均衡に近い打ち方で、
    ブラフもするが「やりすぎない」。実戦の相手はもっと攻めてくるので、
@@ -3056,6 +3084,18 @@ function heroChose(k){
   applyAct(G.seats[G.hero], chosen);
   G.oi=(G.oi+1)%G.n;
   render();
+  /* 自分が降りたら、相手の打ち合いを1手ずつ見せる意味はない。
+     裏で決着までつけて次の問題へ進む。
+     **ただし降り方がよくなかったときは止めて見せる。** そこが学ぶところなので、
+     黙って次へ流してしまうと練習にならない。
+     「1手ごとに答えを見る」を入れているときも、読む時間を取るために止める。 */
+  const fn=$('#gFoldNext');
+  if(chosen.kind==='fold' && fn && fn.checked && liveSeats().length>=1){
+    playOutSilently();
+    G.autoNext = (g==='best' || g==='ok') && !$('#gInstant').checked;
+    finish();
+    return;
+  }
   laterStep(420);
 }
 
@@ -3122,6 +3162,13 @@ function finish(){
     '　／　あなたの収支 <b style="color:'+(G.heroNet>=0?'#3fb950':'#f85149')+'">'+
     (G.heroNet>=0?'+':'')+fmtbb(G.heroNet)+'</b></div>');
   render();
+  /* 自分が降りて裏で決着させ、かつ降り方も正しかったとき。ここで止めずに次の問題へ。 */
+  if(G.autoNext){
+    G.autoNext=false; G.tries=0;
+    $('#gActions').innerHTML='';
+    setTimeout(beginHand, 500);
+    return;
+  }
   if(G.decisions.length){ showReview(false); }
   $('#gActions').innerHTML='<button class="btn primary gbtn" id="gNext">次の問題</button>';
   $('#gNext').onclick=beginHand;
