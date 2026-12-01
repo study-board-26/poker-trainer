@@ -1578,36 +1578,51 @@ const RANGES = {
   },
 
   /* オープンレイズに対して（自分だけが相手をする）。
-     キー＝「オープンした人のポジション区分 | 自分の立場」 */
+     キー＝「オープンした人のポジション区分 | 自分の立場」
+
+     **BBの call は 3bb オープン向けに締めてある（2026-12-01）。**
+     3bbだとBBは 2bb 払って 6.5bb のポットを取り合うので、必要勝率は 27.3%→30.8%。
+     削る量は「相手がどの2枚でスチールしても得しない最低限の防御率」＝1.5/(s+1.5) から、
+     37.5%(2.5bb)→33.3%(3bb)、つまり**どのノードも防御を 0.889 倍**にした。
+     削る順番は、オールイン勝率表（PFEQ）で測った「相手のオープンレンジに対する勝率」を
+     ペア／スーテッド／オフスートの3つに分け、いまの表の境界に当てはめたしきい値からの
+     距離が近い手から。境界の当てはまり具合は オフスート92.6% / スーテッド80.3% / ペア100%。
+     結果、落ちたのはオフスートのコネクター（98o T9o J9o など）と
+     弱いスーテッドギャッパー（64s 54s 53s 43s）。
+
+     **IP と SB の call は手つかず。** 必要勝率の上がり幅が小さく（IP 38.5%→40.0%、×1.04）、
+     かつ同じ手順を当てると「ポジションのあるスーテッドコネクター（76s〜T9s）を削る」という
+     明らかに誤った答えが出たため。勝率だけではオフスートのブロードウェイを過大評価する。
+     直すならプリフロップのソルバーが要る（いまは15〜45bb帯しか解けない）。 */
   vsRfi:{
     'EP|IP':{ raise:'QQ+,JJ:0.5,AKs,AKo,AQs:0.5,A5s:0.4,A4s:0.3,KQs:0.2',
               call:'JJ:0.5,TT-55:0.8,44-22:0.4,AQs:0.5,AJs,ATs,KQs,KJs,QJs,JTs,T9s,98s,AQo,AJo:0.4,KQo:0.5' },
     'EP|SB':{ raise:'QQ+,JJ:0.6,AKs,AKo,AQs:0.6,A5s:0.5,A4s:0.4,KQs:0.3',
               call:'JJ:0.4,TT-77:0.6,AQs:0.4,AJs,ATs:0.5,KQs:0.5,KJs:0.4,QJs:0.4,JTs:0.5,AQo:0.5' },
     'EP|BB':{ raise:'QQ+,JJ:0.5,AKs,AKo,AQs:0.4,A5s:0.5,A4s:0.4,K9s:0.2,Q9s:0.2',
-              call:'JJ:0.5,TT-22,AQs:0.6,AJs,ATs,A9s-A6s,KQs,KJs,KTs,QJs,QTs,JTs,J9s,T9s,98s,87s,76s,65s,AQo,AJo,ATo:0.6,KQo,KJo:0.6,QJo:0.5,JTo:0.4' },
+              call:'JJ:0.5,TT-22,AQs:0.6,AJs,ATs,A9s-A6s,KQs,KJs,KTs,QJs,QTs,JTs,J9s,T9s,98s,87s,AQo,AJo,ATo:0.6,KQo' },
 
     'MP|IP':{ raise:'JJ+,AKs,AKo,AQs:0.6,AQo:0.3,A5s:0.5,A4s:0.4,KQs:0.3',
               call:'TT-22:0.8,AQs:0.4,AJs,ATs,A9s:0.5,KQs,KJs,KTs:0.5,QJs,QTs:0.5,JTs,T9s,98s,87s,AQo:0.7,AJo:0.5,KQo:0.6' },
     'MP|SB':{ raise:'JJ+,AKs,AKo,AQs:0.7,AQo:0.4,A5s:0.6,A4s:0.5,A3s:0.3,KQs:0.4',
               call:'TT-66:0.6,AQs:0.3,AJs,ATs:0.6,KQs:0.5,KJs:0.4,QJs:0.4,JTs:0.5,AQo:0.5' },
     'MP|BB':{ raise:'JJ+,TT:0.3,AKs,AKo,AQs:0.4,A5s:0.5,A4s:0.4,A3s:0.3,K9s:0.2,Q9s:0.2,J9s:0.2',
-              call:'TT:0.7,99-22,AQs:0.6,AJs,ATs,A9s-A2s,KQs,KJs,KTs,K9s:0.6,QJs,QTs,Q9s:0.6,JTs,J9s,T9s,T8s,98s,97s,87s,86s,76s,65s,54s,AQo,AJo,ATo,A9o:0.5,KQo,KJo,KTo:0.6,QJo,QTo:0.5,JTo:0.6,T9o:0.4' },
+              call:'TT:0.7,99-22,AQs:0.6,AJs,ATs,A9s-A2s,KQs,KJs,KTs,K9s:0.6,QJs,QTs,Q9s:0.6,JTs,J9s,T9s,T8s,98s,97s,87s,86s,76s,65s,AQo,AJo,ATo,A9o:0.5,KQo,KJo,KTo:0.6' },
 
     'CO|IP':{ raise:'TT+,99:0.4,AKs,AQs,AJs:0.4,AKo,AQo:0.5,A5s:0.6,A4s:0.5,A3s:0.4,KQs:0.4,KJs:0.3',
               call:'99:0.6,88-22:0.9,AJs:0.6,ATs,A9s,KQs:0.6,KJs:0.7,KTs,QJs,QTs,JTs,J9s,T9s,98s,87s,76s,AQo:0.5,AJo,ATo:0.6,KQo,KJo:0.5,QJo:0.5' },
     'CO|SB':{ raise:'TT+,99:0.5,AKs,AQs,AJs:0.5,AKo,AQo:0.6,A5s:0.7,A4s:0.6,A3s:0.5,KQs:0.5,KJs:0.3,QJs:0.2',
               call:'99:0.5,88-55:0.6,AJs:0.5,ATs:0.7,KQs:0.5,KJs:0.5,QJs:0.5,JTs:0.6,AQo:0.4,AJo:0.3' },
     'CO|BB':{ raise:'TT+,99:0.3,AKs,AQs:0.6,AKo,AQo:0.4,A5s:0.5,A4s:0.5,A3s:0.4,A2s:0.3,K9s:0.3,Q9s:0.3,J9s:0.3,T8s:0.2',
-              call:'99:0.7,88-22,AQs:0.4,AJs,ATs,A9s-A2s:0.8,KQs,KJs,KTs,K9s,K8s:0.6,QJs,QTs,Q9s,Q8s:0.5,JTs,J9s,J8s:0.5,T9s,T8s,98s,97s,87s,86s,76s,75s,65s,64s,54s,AQo,AJo,ATo,A9o,A8o:0.6,A5o:0.5,KQo,KJo,KTo,K9o:0.5,QJo,QTo,Q9o:0.4,JTo,J9o:0.5,T9o,98o:0.4' },
+              call:'99:0.7,88-22,AQs:0.4,AJs,ATs,A9s-A2s:0.8,KQs,KJs,KTs,K9s,K8s:0.6,QJs,QTs,Q9s,Q8s:0.5,JTs,J9s,J8s:0.5,T9s,T8s,98s,97s,87s,86s,76s,75s,65s,54s,AQo,AJo,ATo,A9o,A8o:0.6,A5o:0.5,KQo,KJo,KTo,K9o:0.5,QJo,QTo' },
 
     'BTN|SB':{ raise:'99+,88:0.5,AKs,AQs,AJs,ATs:0.5,AKo,AQo,AJo:0.4,A5s,A4s,A3s:0.6,A2s:0.4,KQs,KJs:0.6,QJs:0.4',
                call:'88:0.5,77-22:0.7,ATs:0.5,A9s-A6s:0.5,KJs:0.4,KTs,QJs:0.6,QTs,JTs,T9s,98s,87s,76s,AJo:0.5,ATo:0.5,KQo' },
     'BTN|BB':{ raise:'99+,88:0.4,AKs,AQs,AJs:0.6,AKo,AQo:0.7,A5s,A4s,A3s,A2s:0.5,K9s:0.4,Q9s:0.4,J9s:0.4,T8s:0.3,97s:0.3',
-               call:'88:0.6,77-22,AJs:0.4,ATs,A9s-A2s:0.7,KQs,KJs,KTs,K9s,K8s,K7s:0.6,QJs,QTs,Q9s,Q8s,JTs,J9s,J8s,T9s,T8s,98s,97s,87s,86s,76s,75s,65s,64s,54s,53s:0.5,AQo:0.3,AJo,ATo,A9o,A8o,A7o,A5o,A4o:0.5,KQo,KJo,KTo,K9o,QJo,QTo,Q9o,JTo,J9o,T9o,98o,87o:0.5' },
+               call:'88:0.6,77-22,AJs:0.4,ATs,A9s-A2s:0.7,KQs,KJs,KTs,K9s,K8s,K7s:0.6,QJs,QTs,Q9s,Q8s,JTs,J9s,J8s,T9s,T8s,98s,97s,87s,86s,76s,75s,65s,AQo:0.3,AJo,ATo,A9o,A8o,A7o,A5o,A4o:0.5,KQo,KJo,KTo,K9o,QJo,QTo,Q9o,JTo' },
 
     'SB|BB':{ raise:'88+,77:0.5,AKs,AQs,AJs,ATs:0.6,AKo,AQo,AJo:0.6,A5s,A4s,A3s,A2s:0.6,KQs,KJs:0.5,K9s:0.3,QJs:0.4,Q9s:0.3,J9s:0.3,T9s:0.3',
-              call:'77:0.5,66-22,ATs:0.4,A9s-A2s:0.5,KQs:0.5,KJs:0.5,KTs,K9s,K8s,K7s,K6s,K5s,QJs:0.6,QTs,Q9s,Q8s,JTs,J9s,J8s,T9s,T8s,98s,97s,87s,86s,76s,75s,65s,64s,54s,53s,43s,AJo:0.4,ATo,A9o,A8o,A7o,A6o,A5o,A4o,A3o,A2o:0.6,KQo,KJo,KTo,K9o,K8o:0.6,QJo,QTo,Q9o,JTo,J9o,T9o,98o,87o,76o:0.5' }
+              call:'77:0.5,66-22,ATs:0.4,A9s-A2s:0.5,KQs:0.5,KJs:0.5,KTs,K9s,K8s,K7s,K6s,K5s,QJs:0.6,QTs,Q9s,Q8s,JTs,J9s,J8s,T9s,T8s,98s,97s,87s,86s,76s,75s,65s,64s,54s,AJo:0.4,ATo,A9o,A8o,A7o,A6o,A5o,A4o,A3o,A2o:0.6,KQo,KJo,KTo,K9o,K8o:0.6,QJo,QTo,Q9o,JTo' }
   },
 
   /* 自分がオープン → 3ベットされた（4ベット or コール or フォールド） */
