@@ -1559,16 +1559,22 @@ const POS_BY_N = {
 
 const RANGES = {
   /* オープンレイズ（誰もレイズしていない）。
-     キー＝自分より後ろに残っているプレイヤー数。人数が変わっても同じ表で機能する。 */
+     キー＝自分より後ろに残っているプレイヤー数。人数が変わっても同じ表で機能する。
+     size はオープンの額（bb）。どの席からでも **3bb** に揃えてある（2026-12-01）。
+     以前は SB だけ3bb・他は2.5bb だった。3bb に揃えたのは、
+     サイズが席ごとに変わると「いくら出すか」を覚える手間が増え、
+     練習したい「どの手で入るか」から気が逸れるため。
+     3ベットの額は curBet 基準（raiseTarget）なので自動で付いてくる
+     （IP 3倍=9bb、ブラインド 4倍=12bb。どちらも3bbオープンに対する定石の範囲）。 */
   rfi:{
     1:{label:'SB（残りBBのみ）', size:3.0, raise:'22+,A2s+,K2s+,Q5s+,J7s+,T7s+,96s+,85s+,75s+,64s+,54s,A2o+,K8o+,Q9o+,J9o+,T9o,98o'},
-    2:{label:'BTN', size:2.5, raise:'22+,A2s+,K2s+,Q5s+,J7s+,T7s+,96s+,85s+,75s+,64s+,54s,A2o+,K8o+,Q9o+,J9o+,T9o,98o'},
-    3:{label:'CO', size:2.5, raise:'22+,A2s+,K5s+,Q8s+,J8s+,T8s+,97s+,86s+,75s+,65s,54s,A8o+,A5o,KTo+,QTo+,JTo'},
-    4:{label:'HJ', size:2.5, raise:'22+,A2s+,K8s+,Q9s+,J9s+,T8s+,97s+,87s,76s,65s,ATo+,KJo+,QJo'},
-    5:{label:'LJ / MP', size:2.5, raise:'22+,A2s+,K9s+,Q9s+,J9s+,T9s,98s,87s,ATo+,KJo+,QJo'},
-    6:{label:'UTG+2', size:2.5, raise:'33+,A7s+,A5s-A3s,K9s+,QTs+,JTs,T9s,98s,AJo+,KQo'},
-    7:{label:'UTG+1', size:2.5, raise:'44+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo'},
-    8:{label:'UTG', size:2.5, raise:'55+,A9s+,A5s,KTs+,QTs+,JTs,AQo+'}
+    2:{label:'BTN', size:3.0, raise:'22+,A2s+,K2s+,Q5s+,J7s+,T7s+,96s+,85s+,75s+,64s+,54s,A2o+,K8o+,Q9o+,J9o+,T9o,98o'},
+    3:{label:'CO', size:3.0, raise:'22+,A2s+,K5s+,Q8s+,J8s+,T8s+,97s+,86s+,75s+,65s,54s,A8o+,A5o,KTo+,QTo+,JTo'},
+    4:{label:'HJ', size:3.0, raise:'22+,A2s+,K8s+,Q9s+,J9s+,T8s+,97s+,87s,76s,65s,ATo+,KJo+,QJo'},
+    5:{label:'LJ / MP', size:3.0, raise:'22+,A2s+,K9s+,Q9s+,J9s+,T9s,98s,87s,ATo+,KJo+,QJo'},
+    6:{label:'UTG+2', size:3.0, raise:'33+,A7s+,A5s-A3s,K9s+,QTs+,JTs,T9s,98s,AJo+,KQo'},
+    7:{label:'UTG+1', size:3.0, raise:'44+,A8s+,A5s-A4s,KTs+,QTs+,JTs,T9s,AJo+,KQo'},
+    8:{label:'UTG', size:3.0, raise:'55+,A9s+,A5s,KTs+,QTs+,JTs,AQo+'}
   },
 
   /* オープンレイズに対して（自分だけが相手をする）。
